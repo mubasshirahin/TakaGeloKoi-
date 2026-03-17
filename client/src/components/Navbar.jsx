@@ -62,48 +62,61 @@ export default function Navbar({ onLogout }) {
     <header className="nav-shell">
       <nav className="nav">
         <div className="nav-left">
-          <NavLink className="brand" to="/dashboard">
-            <span className="brand-mark">
-              <img src={logo} alt="TakaGeloKoi logo" />
-            </span>
-            <span className="brand-text">
-              <span className="brand-name">
-                <span className="brand-word">TakaGeloKoi</span>
-                <svg
-                  className="brand-q-svg"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path
-                    className="brand-q-stroke"
-                    d="M12 2c-4 0-7 2.4-7 5.5 0 2.5 1.7 4 3.7 4.8.9.4 1.3.9 1.3 1.7V15h3v-1.2c0-1.8-.8-2.9-2.3-3.5-1.6-.6-2.7-1.3-2.7-2.8C8 5.6 9.7 4.5 12 4.5c2.4 0 4 1.2 4 3h3C19 4 16 2 12 2z M12 18.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z"
-                  />
-                  <path
-                    className="brand-q-fill"
-                    d="M12 2c-4 0-7 2.4-7 5.5 0 2.5 1.7 4 3.7 4.8.9.4 1.3.9 1.3 1.7V15h3v-1.2c0-1.8-.8-2.9-2.3-3.5-1.6-.6-2.7-1.3-2.7-2.8C8 5.6 9.7 4.5 12 4.5c2.4 0 4 1.2 4 3h3C19 4 16 2 12 2z M12 18.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z"
-                  />
-                </svg>
+          <div className="nav-top">
+            <NavLink className="brand" to="/dashboard" onClick={() => setNavOpen(false)}>
+              <span className="brand-mark">
+                <img src={logo} alt="TakaGeloKoi logo" />
               </span>
-              <span className="brand-sub">
-                Personal finance, simplified.
+              <span className="brand-text">
+                <span className="brand-name">
+                  <span className="brand-word">TakaGeloKoi</span>
+                  <svg
+                    className="brand-q-svg"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      className="brand-q-stroke"
+                      d="M12 2c-4 0-7 2.4-7 5.5 0 2.5 1.7 4 3.7 4.8.9.4 1.3.9 1.3 1.7V15h3v-1.2c0-1.8-.8-2.9-2.3-3.5-1.6-.6-2.7-1.3-2.7-2.8C8 5.6 9.7 4.5 12 4.5c2.4 0 4 1.2 4 3h3C19 4 16 2 12 2z M12 18.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z"
+                    />
+                    <path
+                      className="brand-q-fill"
+                      d="M12 2c-4 0-7 2.4-7 5.5 0 2.5 1.7 4 3.7 4.8.9.4 1.3.9 1.3 1.7V15h3v-1.2c0-1.8-.8-2.9-2.3-3.5-1.6-.6-2.7-1.3-2.7-2.8C8 5.6 9.7 4.5 12 4.5c2.4 0 4 1.2 4 3h3C19 4 16 2 12 2z M12 18.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z"
+                    />
+                  </svg>
+                </span>
+                <span className="brand-sub">
+                  Personal finance, simplified.
+                </span>
               </span>
-            </span>
-          </NavLink>
-          <div className="nav-links">
-            <NavLink className="nav-link" to="/dashboard">
+            </NavLink>
+            <button
+              className="nav-toggle"
+              type="button"
+              aria-label="Toggle navigation menu"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen((prev) => !prev)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+          </div>
+          <div className={`nav-links ${navOpen ? "open" : ""}`}>
+            <NavLink className="nav-link" to="/dashboard" onClick={() => setNavOpen(false)}>
               Home
             </NavLink>
-            <NavLink className="nav-link" to="/income">
+            <NavLink className="nav-link" to="/income" onClick={() => setNavOpen(false)}>
               Income
             </NavLink>
-            <NavLink className="nav-link" to="/expense">
+            <NavLink className="nav-link" to="/expense" onClick={() => setNavOpen(false)}>
               Expense
             </NavLink>
-            <NavLink className="nav-link" to="/transfer">
+            <NavLink className="nav-link" to="/transfer" onClick={() => setNavOpen(false)}>
               Transfer
             </NavLink>
-            <NavLink className="nav-link" to="/others">
+            <NavLink className="nav-link" to="/others" onClick={() => setNavOpen(false)}>
               Others
             </NavLink>
           </div>
@@ -192,3 +205,4 @@ export default function Navbar({ onLogout }) {
     </header>
   );
 }
+
