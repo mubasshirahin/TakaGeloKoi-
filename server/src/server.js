@@ -1,4 +1,4 @@
-﻿require("dotenv").config();
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const { connectDB } = require("./config/db");
@@ -11,6 +11,8 @@ const profileRoutes = require("./routes/profile");
 const exportRoutes = require("./routes/export");
 const adminRoutes = require("./routes/admin");
 const passwordResetRoutes = require("./routes/passwordReset");
+const budgetRoutes = require("./routes/budgets");
+const recurringRoutes = require("./routes/recurring");
 
 const app = express();
 
@@ -30,6 +32,8 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/export", exportRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/password", passwordResetRoutes);
+app.use("/api/budgets", budgetRoutes);
+app.use("/api/recurring", recurringRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);

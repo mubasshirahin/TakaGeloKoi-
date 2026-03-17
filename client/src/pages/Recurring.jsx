@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Navbar from "../components/Navbar.jsx";
 import useAccounts from "../hooks/useAccounts.js";
 import useCategories from "../hooks/useCategories.js";
+import { apiFetch } from "../api/client.js";
 
 const formatMoney = (n) =>
   new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT" }).format(
@@ -23,50 +24,67 @@ export default function Recurring({ auth }) {
   );
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState([]);
 
-  const storageKey = "recurring-items";
-  const [items, setItems] = useState(() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
+  useEffect(() => {
+    const loadRecurring = async () => {
+      setLoadError("");
+      setLoading(true);
+      try {
+        const data = await apiFetch("/api/recurring");
+        setItems(data);
+      } catch (err) {
+        setLoadError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const saveItems = (next) => {
-    setItems(next);
-    localStorage.setItem(storageKey, JSON.stringify(next));
-  };
+    loadRecurring();
+  }, []);
 
   const categories = type === "income" ? incomeCategories.items : expenseCategories.items;
 
-  const addRecurring = (e) => {
+  const addRecurring = async (e) => {
     e.preventDefault();
     setError("");
     if (!amount || !category || !account || !startDate) {
       setError("Please fill all required fields.");
       return;
     }
-    const created = {
-      id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
-      type,
-      amount: Number(amount),
-      category,
-      account,
-      frequency,
-      intervalMonths: frequency === "custom" ? Number(customMonths || 1) : null,
-      startDate,
-      note,
-    };
-    saveItems([created, ...items]);
-    setAmount("");
-    setCategory("");
-    setNote("");
+
+    try {
+      const created = await apiFetch("/api/recurring", {
+        method: "POST",
+        body: JSON.stringify({
+          type,
+          amount: Number(amount),
+          category,
+          account,
+          frequency,
+          intervalMonths: frequency === "custom" ? Number(customMonths || 1) : null,
+          startDate,
+          note,
+        }),
+      });
+      setItems((prev) => [created, ...prev]);
+      setAmount("");
+      setCategory("");
+      setNote("");
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
-  const removeRecurring = (id) => {
-    saveItems(items.filter((x) => x.id !== id));
+  const removeRecurring = async (id) => {
+    try {
+      await apiFetch(`/api/recurring/${id}`, { method: "DELETE" });
+      setItems((prev) => prev.filter((x) => x._id !== id));
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const nextRun = (item) => {
@@ -188,18 +206,20 @@ export default function Recurring({ auth }) {
           </div>
           <div className="card">
             <h3>Upcoming</h3>
-            {upcoming.length === 0 ? (
+            {loading && <div className="muted">Loading recurring items...</div>}
+            {loadError && <div className="error">{loadError}</div>}
+            {!loading && !loadError && upcoming.length === 0 ? (
               <div className="muted">No recurring items yet.</div>
             ) : (
               <div className="recurring-list">
                 {upcoming.map((item) => (
-                  <div className="recurring-row" key={item.id}>
+                  <div className="recurring-row" key={item._id}>
                     <div>
                       <div className="recurring-title">
-                        {item.category} · {item.account}
+                        {item.category} - {item.account}
                       </div>
                       <div className="muted">
-                        {item.frequency} · Next: {item.next}
+                        {item.frequency} - Next: {item.next}
                       </div>
                     </div>
                     <div className="recurring-meta">
@@ -212,9 +232,10 @@ export default function Recurring({ auth }) {
                       </div>
                       <button
                         className="txn-delete"
-                        onClick={() => removeRecurring(item.id)}
+                        onClick={() => removeRecurring(item._id)}
+                        type="button"
                       >
-                        ×
+                        Remove
                       </button>
                     </div>
                   </div>

@@ -1,10 +1,13 @@
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-const getStoredToken = () =>
-  localStorage.getItem("taka_token") || sessionStorage.getItem("taka_token");
+let authToken = null;
+
+export const setAuthToken = (next) => {
+  authToken = next || null;
+};
 
 export const apiFetch = async (path, options = {}) => {
-  const token = getStoredToken();
+  const token = options.token || authToken;
   const headers = {
     "Content-Type": "application/json",
     ...(options.headers || {}),

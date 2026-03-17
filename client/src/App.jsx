@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
@@ -19,6 +19,7 @@ import Snapshot from "./pages/Snapshot.jsx";
 import AdminLogins from "./pages/AdminLogins.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
+import { setAuthToken } from "./api/client.js";
 import "./styles.css";
 
 const Protected = ({ isAuthed, children }) => {
@@ -26,30 +27,15 @@ const Protected = ({ isAuthed, children }) => {
   return children;
 };
 
-const readStoredToken = () =>
-  localStorage.getItem("taka_token") || sessionStorage.getItem("taka_token");
-
 export default function App() {
-  const [token, setToken] = useState(() => readStoredToken());
+  const [token, setToken] = useState(null);
 
   const auth = useMemo(
     () => ({
       token,
-      setToken: (next, options = {}) => {
-        const { remember = true } = options;
-        if (next) {
-          if (remember) {
-            localStorage.setItem("taka_token", next);
-            sessionStorage.removeItem("taka_token");
-          } else {
-            sessionStorage.setItem("taka_token", next);
-            localStorage.removeItem("taka_token");
-          }
-        } else {
-          localStorage.removeItem("taka_token");
-          sessionStorage.removeItem("taka_token");
-        }
-        setToken(next);
+      setToken: (next) => {
+        setAuthToken(next);
+        setToken(next || null);
       },
     }),
     [token]

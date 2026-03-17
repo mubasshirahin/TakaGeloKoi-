@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiFetch } from "../api/client.js";
 
@@ -6,7 +6,6 @@ export default function Login({ auth }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -19,7 +18,7 @@ export default function Login({ auth }) {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      auth.setToken(data.token, { remember });
+      auth.setToken(data.token);
       navigate("/dashboard");
     } catch (err) {
       setError(err.message);
@@ -49,14 +48,6 @@ export default function Login({ auth }) {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-            />
-            Stay logged in
-          </label>
           {error && <div className="error">{error}</div>}
           <button className="button no-glow" type="submit" disabled={busy}>
             {busy ? "Signing in..." : "Sign in"}

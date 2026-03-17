@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Navbar from "../components/Navbar.jsx";
 import useTransactions from "../hooks/useTransactions.js";
+import { apiFetch } from "../api/client.js";
 
 const formatMoney = (n) =>
   new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT" }).format(
@@ -28,15 +29,33 @@ export default function DailyBudget({ auth }) {
   const [year] = useState(today.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(null);
   const [editingMonth, setEditingMonth] = useState(null);
-  const storageKey = `daily-budget-${year}`;
-  const [budgetsByMonth, setBudgetsByMonth] = useState(() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [budgetsByMonth, setBudgetsByMonth] = useState({});
+  const [budgetError, setBudgetError] = useState("");
+  const [budgetLoading, setBudgetLoading] = useState(true);
+
+  useEffect(() => {
+    const loadBudgets = async () => {
+      setBudgetError("");
+      setBudgetLoading(true);
+      try {
+        const data = await apiFetch(`/api/budgets?type=daily&year=${year}`);
+        const map = {};
+        data.forEach((budget) => {
+          map[budget.month] = {
+            id: budget._id,
+            amount: String(budget.amount ?? ""),
+          };
+        });
+        setBudgetsByMonth(map);
+      } catch (err) {
+        setBudgetError(err.message);
+      } finally {
+        setBudgetLoading(false);
+      }
+    };
+
+    loadBudgets();
+  }, [year]);
 
   const expensesByDay = useMemo(() => {
     const map = new Map();
@@ -56,8 +75,62 @@ export default function DailyBudget({ auth }) {
     selectedMonth === null ? 0 : new Date(year, selectedMonth + 1, 0).getDate();
 
   const currentBudget =
-    selectedMonth === null ? "" : budgetsByMonth[selectedMonth] || "";
+    selectedMonth === null
+      ? ""
+      : budgetsByMonth[selectedMonth]?.amount || "";
   const budgetValue = Number(currentBudget || 0);
+
+  const handleBudgetChange = (value) => {
+    if (selectedMonth === null) return;
+    setBudgetsByMonth((prev) => ({
+      ...prev,
+      [selectedMonth]: {
+        id: prev[selectedMonth]?.id,
+        amount: value,
+      },
+    }));
+  };
+
+  const saveBudget = async () => {
+    if (selectedMonth === null) return;
+    setBudgetError("");
+    const entry = budgetsByMonth[selectedMonth];
+    const raw = entry?.amount ?? "";
+    const amount = Number(raw || 0);
+
+    try {
+      if (!raw || amount <= 0) {
+        if (entry?.id) {
+          await apiFetch(`/api/budgets/${entry.id}`, { method: "DELETE" });
+        }
+        setBudgetsByMonth((prev) => {
+          const next = { ...prev };
+          delete next[selectedMonth];
+          return next;
+        });
+      } else {
+        const saved = await apiFetch("/api/budgets", {
+          method: "POST",
+          body: JSON.stringify({
+            type: "daily",
+            year,
+            month: selectedMonth,
+            amount,
+          }),
+        });
+        setBudgetsByMonth((prev) => ({
+          ...prev,
+          [selectedMonth]: {
+            id: saved._id,
+            amount: String(saved.amount ?? amount),
+          },
+        }));
+      }
+      setEditingMonth(null);
+    } catch (err) {
+      setBudgetError(err.message);
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -67,15 +140,17 @@ export default function DailyBudget({ auth }) {
           <h2>Daily Budget</h2>
         </div>
         <div className="card">
+          {budgetLoading && <div className="muted">Loading budgets...</div>}
+          {budgetError && <div className="error">{budgetError}</div>}
           <div className="month-grid">
             {monthNames.map((name, idx) => (
               <div key={name} className="month-slot">
                 <button
                   type="button"
                   className={`month-card ${idx === selectedMonth ? "active" : ""}`}
-                onClick={() =>
-                  setSelectedMonth((prev) => (prev === idx ? null : idx))
-                }
+                  onClick={() =>
+                    setSelectedMonth((prev) => (prev === idx ? null : idx))
+                  }
                 >
                   {name}
                 </button>
@@ -95,19 +170,12 @@ export default function DailyBudget({ auth }) {
                               step="0.01"
                               placeholder="Enter daily budget"
                               value={currentBudget}
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                setBudgetsByMonth((prev) => {
-                                  const next = { ...prev, [selectedMonth]: value };
-                                  localStorage.setItem(storageKey, JSON.stringify(next));
-                                  return next;
-                                });
-                              }}
+                              onChange={(e) => handleBudgetChange(e.target.value)}
                             />
                             <button
                               className="button button-outline"
                               type="button"
-                              onClick={() => setEditingMonth(null)}
+                              onClick={saveBudget}
                             >
                               Done
                             </button>
@@ -123,7 +191,7 @@ export default function DailyBudget({ auth }) {
                               onClick={() => setEditingMonth(selectedMonth)}
                               aria-label="Edit budget"
                             >
-                              ✎
+                              Edit
                             </button>
                           </div>
                         )}
