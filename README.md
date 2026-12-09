@@ -20,6 +20,7 @@ plan recurring bills, and export everything to CSV or PDF. All amounts are shown
   <img src="https://img.shields.io/badge/Express-4-2A1416?style=for-the-badge&logo=express&logoColor=F2F2F4" alt="Express 4" />
   <img src="https://img.shields.io/badge/MongoDB-Mongoose_8-2A1416?style=for-the-badge&logo=mongodb&logoColor=F2F2F4" alt="MongoDB with Mongoose 8" />
   <img src="https://img.shields.io/badge/JWT-Auth-2A1416?style=for-the-badge&logo=jsonwebtokens&logoColor=F2F2F4" alt="JWT auth" />
+  <img src="https://img.shields.io/badge/Netlify-Hosting-2A1416?style=for-the-badge&logo=netlify&logoColor=F2F2F4" alt="Netlify" />
 </p>
 
 <p>
@@ -383,8 +384,15 @@ flowchart LR
 
 Deployment is controlled by repository settings, not code. It runs only when the repository variable `DEPLOY_ENABLED` is `true`, using the `DEPLOY_USER`, `DEPLOY_HOST` and `DEPLOY_PATH` variables and the `SSH_PRIVATE_KEY` secret.
 
+### Hosting
+
+| Part | Host | How it deploys |
+| --- | --- | --- |
+| Web app | [Netlify](https://takagelokoi.netlify.app) | Netlify's GitHub integration builds `client/` on every push to `main`, and posts a deploy preview on every pull request |
+| API | Render (`takagelokoi.onrender.com`) | Render web service, currently **suspended** |
+
 > [!NOTE]
-> There's no production server for this project yet, so `DEPLOY_ENABLED` is unset and the deploy stage is skipped. CI still runs on every change.
+> The API service on Render is suspended at the moment, so the live web app loads but can't sign in. Run it locally with the [demo data](#demo-account) to try every feature. The SSH deploy stage in the workflow is there for a self-hosted server. `DEPLOY_ENABLED` is unset, so that stage is skipped, while CI still runs on every change.
 
 ## Authors
 

@@ -122,6 +122,8 @@ flowchart LR
     NODE -- "MONGO_URI (TLS)" --> MDB
 ```
 
+**Current hosting:** the client is on **Netlify** (`takagelokoi.netlify.app`), built from `main` by Netlify's GitHub integration, with deploy previews on pull requests. The API was hosted as a **Render** web service (`takagelokoi.onrender.com`), which is currently suspended. The workflow's SSH deploy stage is an alternative for a self-hosted Linux server.
+
 The client is a static Vite build, so it can be served by any web server or static host. `VITE_API_URL` is set at build time to point at the API. The API reads `PORT`, `MONGO_URI`, `JWT_SECRET` and `ADMIN_EMAIL` from the environment.
 
 ## 4. CI/CD pipeline

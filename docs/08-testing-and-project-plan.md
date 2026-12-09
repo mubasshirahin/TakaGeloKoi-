@@ -123,4 +123,4 @@ These are improvements found while documenting the code. None of them are implem
 | Sessions | Optional "remember me" with a short-lived access token and an HTTP-only refresh cookie, so a refresh doesn't sign the user out. |
 | Currency | Use the profile `currency` field for formatting, or remove it. |
 | Testing | Add API integration tests against an in-memory MongoDB, and component tests for the client. |
-| Deployment | Add a production host, then turn on `DEPLOY_ENABLED`. |
+| Deployment | Resume the Render API (or move it to a self-hosted server and turn on `DEPLOY_ENABLED`), so the Netlify site works again. |
