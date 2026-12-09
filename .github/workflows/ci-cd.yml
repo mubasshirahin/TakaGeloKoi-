@@ -1,0 +1,140 @@
+name: CI/CD
+
+# CI runs on every push and pull request.
+# CD (deploy) runs only on main, only after CI passes, and only when the
+# repository variable DEPLOY_ENABLED is set to "true".
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------- CI ----
+  client:
+    name: Client · lint & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Build (Vite)
+        run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'http://localhost:5000' }}
+
+      - name: Verify bundle exists
+        run: test -f dist/index.html
+
+      - name: Upload client bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-dist
+          path: client/dist
+          retention-days: 7
+
+  server:
+    name: Server · tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check
+        run: find src scripts test -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Unit tests (node --test)
+        run: npm test
+
+  # ---------------------------------------------------------------- CD ----
+  deploy:
+    name: Deploy to production
+    needs: [client, server]
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '~/takagelokoi' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Reuse the bundle that CI already built and linted.
+      - name: Download client bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: client-dist
+          path: client/dist
+
+      - name: Create release archive
+        run: tar -czf release.tar.gz --exclude='server/node_modules' --exclude='server/test' server client/dist
+
+      - name: Set up SSH key
+        run: |
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > /tmp/deploy_key
+          chmod 600 /tmp/deploy_key
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload release archive
+        run: scp -i /tmp/deploy_key release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/takagelokoi-release.tar.gz"
+
+      - name: Extract, install and restart on server
+        run: >
+          ssh -i /tmp/deploy_key "$DEPLOY_USER@$DEPLOY_HOST"
+          "set -e &&
+          mkdir -p $DEPLOY_PATH &&
+          tar -xzf /tmp/takagelokoi-release.tar.gz -C $DEPLOY_PATH &&
+          cd $DEPLOY_PATH/server &&
+          npm ci --omit=dev &&
+          (pm2 reload takagelokoi-api || pm2 start src/server.js --name takagelokoi-api) &&
+          rm -f /tmp/takagelokoi-release.tar.gz"
+
+      - name: Remove deploy key
+        if: always()
+        run: rm -f /tmp/deploy_key

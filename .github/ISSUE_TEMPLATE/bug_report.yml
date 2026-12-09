@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in TakaGeloKoi doesn't work as expected
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report a bug. Please don't include real passwords, tokens or financial data.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Login / register / password reset
+        - Income or expense
+        - Transfer
+        - Accounts or categories
+        - Budgets
+        - Recurring
+        - Dashboard / reports / calendar / snapshot
+        - Export (CSV or PDF)
+        - Profile or settings
+        - Login audit
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Log in as the demo user
+        2. Open Transfer
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 131 on Windows 11
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console or server logs
+      render: shell

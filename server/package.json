@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "takagelokoi-server",
   "version": "0.1.0",
   "private": true,
@@ -6,7 +6,9 @@
   "type": "commonjs",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test",
+    "seed": "node scripts/seed.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",
